@@ -1,0 +1,13 @@
+{
+    "graphs": {
+        "fitmind_clinical_graph": "./orchestrator/graph.py:graph"
+    },
+    "env": ".env",
+    "python_version": "3.11",
+    "dependencies": [
+        "langgraph",
+        "langchain",
+        "langchain-anthropic",
+        "requests"
+    ]
+}

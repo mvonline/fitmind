@@ -1,0 +1,265 @@
+
+services:
+  orchestrator:
+    build: ./orchestrator
+    ports:
+      - "8000:8000"
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=orchestrator
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    depends_on:
+      - workout-agent
+      - nutrition-agent
+      - sleep-agent
+      - psychology-agent
+      - supplement-agent
+      - medical-agent
+      - progress-agent
+      - alert-agent
+      - vision-agent
+      - health-integration
+      - booklet-generator
+      - otel-collector
+    networks:
+      - fitmind-network
+
+  workout-agent:
+    build: ./workout-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=workout-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8001"
+    networks:
+      - fitmind-network
+
+  nutrition-agent:
+    build: ./nutrition-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=nutrition-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8002"
+    networks:
+      - fitmind-network
+
+  alert-agent:
+    build: ./alert-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=alert-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8003"
+    networks:
+      - fitmind-network
+
+  sleep-agent:
+    build: ./sleep-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=sleep-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8005"
+    networks:
+      - fitmind-network
+
+  psychology-agent:
+    build: ./psychology-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=psychology-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8006"
+    networks:
+      - fitmind-network
+
+  supplement-agent:
+    build: ./supplement-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=supplement-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8007"
+    networks:
+      - fitmind-network
+
+  booklet-generator:
+    build: ./booklet-generator
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=booklet-generator
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8008"
+    depends_on:
+      - image-generator
+    networks:
+      - fitmind-network
+
+  image-generator:
+    build: ./image-generator
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=image-generator
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8009"
+    networks:
+      - fitmind-network
+
+  medical-agent:
+    build: ./medical-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=medical-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8010"
+    networks:
+      - fitmind-network
+
+  progress-agent:
+    build: ./progress-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=progress-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8011"
+    networks:
+      - fitmind-network
+  vision-agent:
+    build: ./vision-agent
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=vision-agent
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8012"
+    networks:
+      - fitmind-network
+
+  # Final orchestrator configuration
+  health-integration:
+    build: ./health-integration
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=health-integration
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    expose:
+      - "8013"
+    networks:
+      - fitmind-network
+  langgraph-api:
+    build:
+      context: ./orchestrator
+      dockerfile: Dockerfile
+    command: ["opentelemetry-instrument", "langgraph", "dev", "--host", "0.0.0.0", "--port", "8100"]
+    ports:
+      - "8100:8100"
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=langgraph-api
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+      - REDIS_URI=redis://cache:6379
+      - DATABASE_URI=postgresql://user:password@db:5432/fitmind
+      - ALERT_AGENT_URL=http://alert-agent:8003
+      - HEALTH_INTEGRATION_URL=http://health-integration:8013
+      - WORKOUT_AGENT_URL=http://workout-agent:8001
+      - NUTRITION_AGENT_URL=http://nutrition-agent:8002
+      - SLEEP_URL=http://sleep-agent:8005
+      - PSYCHOLOGY_URL=http://psychology-agent:8006
+      - SUPPLEMENT_URL=http://supplement-agent:8007
+      - MEDICAL_URL=http://medical-agent:8010
+      - VISION_URL=http://vision-agent:8012
+      - PROGRESS_URL=http://progress-agent:8011
+      - BOOKLET_GENERATOR_URL=http://booklet-generator:8008
+    depends_on:
+      - cache
+      - db
+      - otel-collector
+    networks:
+      - fitmind-network
+
+  # SigNoz Observability Stack
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.1-alpine
+    volumes:
+      - ./monitoring/clickhouse-config.xml:/etc/clickhouse-server/config.xml
+      - ./monitoring/clickhouse-users.xml:/etc/clickhouse-server/users.xml
+      - clickhouse_data:/var/lib/clickhouse
+    networks:
+      - fitmind-network
+
+  otel-collector:
+    image: signoz/signoz-otel-collector:v0.144.1
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./monitoring/otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    depends_on:
+      - clickhouse
+    networks:
+      - fitmind-network
+
+  query-service:
+    image: signoz/signoz:v0.113.0
+    container_name: signoz-query-service
+    command: ["query-service"]
+    environment:
+      - ClickHouseURL=tcp://clickhouse:9000
+      - STORAGE=clickhouse
+    depends_on:
+      - clickhouse
+    networks:
+      - fitmind-network
+
+  signoz-frontend:
+    image: signoz/signoz:v0.113.0
+    container_name: signoz-frontend
+    command: ["frontend"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      - query-service
+    networks:
+      - fitmind-network
+  web:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - orchestrator
+    networks:
+      - fitmind-network
+
+  db:
+    image: ankane/pgvector:latest
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=fitmind
+    volumes:
+      - ./database/initialize.sql:/docker-entrypoint-initdb.d/initialize.sql
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - fitmind-network
+
+  cache:
+    image: redis:7-alpine
+    networks:
+      - fitmind-network
+
+networks:
+  fitmind-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  clickhouse_data:
